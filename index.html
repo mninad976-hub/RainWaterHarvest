@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Rooftop Rainwater Harvesting Advisor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: linear-gradient(180deg, #ecfeff 0%, #f1f5f9 35%, #f8fafc 100%);
+    background-attachment: fixed;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    background:
+      radial-gradient(900px 420px at 85% -10%, rgba(56,189,248,.55) 0%, transparent 60%),
+      radial-gradient(700px 380px at 5% 110%, rgba(45,212,191,.35) 0%, transparent 60%),
+      linear-gradient(135deg, #042f2e 0%, #0f766e 55%, #0369a1 100%);
+  }
+  .rain { position: absolute; inset: 0; pointer-events: none; }
+  .drop {
+    position: absolute; top: -30px; width: 2px; border-radius: 2px;
+    background: linear-gradient(to bottom, transparent, rgba(186,230,253,.9));
+    animation: fall linear infinite; opacity: .55;
+  }
+  @keyframes fall { from { transform: translateY(-30px); } to { transform: translateY(460px); } }
+  .hero-chip {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+    backdrop-filter: blur(6px); transition: transform .25s, background .25s;
+  }
+  .hero-chip:hover { transform: translateY(-3px); background: rgba(255,255,255,.2); }
+  .wave-wrap { position: absolute; left: 0; right: 0; bottom: -1px; line-height: 0; }
+  .wave-wrap svg { width: 200%; height: 56px; animation: slide 14s linear infinite; }
+  @keyframes slide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .float { animation: floaty 3.5s ease-in-out infinite; }
+  @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: rgba(255,255,255,.92); border: 1px solid rgba(148,163,184,.25);
+    box-shadow: 0 10px 30px -12px rgba(15,118,110,.25);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -14px rgba(3,105,161,.35); }
+  .step-badge {
+    width: 2.25rem; height: 2.25rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #fff; background: linear-gradient(135deg, #0f766e, #0284c7);
+    box-shadow: 0 6px 14px -4px rgba(2,132,199,.55); flex-shrink: 0;
+  }
+  .icon-badge {
+    width: 2.25rem; height: 2.25rem; border-radius: .75rem; display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ccfbf1, #e0f2fe); font-size: 1.1rem; flex-shrink: 0;
+  }
+
+  /* ---------- Progress ---------- */
+  .pg-pill { transition: all .3s; }
+  .pg-pill.done { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .pg-pill.optional-done { background: #0284c7; color: #fff; border-color: #0284c7; }
+  #pgBar { transition: width .5s ease; }
+
+  /* ---------- Inputs ---------- */
+  .field {
+    width: 100%; border: 1.5px solid #cbd5e1; border-radius: .75rem; padding: .65rem .9rem; background: #fff;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 4px rgba(2,132,199,.15); }
+  .btn-primary {
+    background: linear-gradient(135deg, #0f766e, #0284c7); color: #fff; font-weight: 700;
+    box-shadow: 0 12px 24px -10px rgba(2,132,199,.7); transition: transform .2s, box-shadow .2s, filter .2s;
+  }
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 16px 28px -10px rgba(2,132,199,.8); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ---------- Drop zone ---------- */
+  #dropZone { background: linear-gradient(135deg, #f0f9ff, #ecfeff); transition: all .25s; }
+  #dropZone:hover { border-color: #0284c7; transform: scale(1.005); }
+  .drop-active { border-color: #0284c7 !important; background: #e0f2fe !important; transform: scale(1.01); }
+  .bounce { animation: bounce 2s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .thumb { transition: transform .25s, box-shadow .25s; }
+  .thumb:hover { transform: translateY(-3px); box-shadow: 0 14px 28px -14px rgba(15,23,42,.45); }
+  .thumb img { transition: transform .4s; }
+  .thumb:hover img { transform: scale(1.06); }
+
+  /* ---------- Material cards ---------- */
+  .mat-card > div { position: relative; background: #fff; }
+  .mat-card:hover > div { transform: translateY(-3px); box-shadow: 0 14px 26px -16px rgba(15,118,110,.6); }
+  .mat-card > div { transition: transform .25s, box-shadow .25s, border-color .25s, background .25s; }
+  .mat-card input:checked + div { border-color: #0f766e; background: linear-gradient(135deg, #ccfbf1, #e0f2fe); box-shadow: 0 0 0 3px rgba(15,118,110,.2); }
+  .mat-card input:checked + div::after {
+    content: '✓'; position: absolute; top: 10px; right: 10px; width: 1.5rem; height: 1.5rem; border-radius: 9999px;
+    background: #0f766e; color: #fff; font-size: .8rem; font-weight: 700; display: flex; align-items: center; justify-content: center;
+  }
+  .mat-card input:focus-visible + div { outline: 3px solid #0284c7; outline-offset: 2px; }
+
+  /* ---------- Report ---------- */
+  .reveal { animation: rise .6s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+  .summary {
+    position: relative; overflow: hidden; color: #fff;
+    background:
+      radial-gradient(500px 240px at 90% 0%, rgba(125,211,252,.5), transparent 60%),
+      linear-gradient(135deg, #064e3b 0%, #0f766e 45%, #0369a1 100%);
+  }
+  .stat-card { transition: transform .25s, box-shadow .25s; }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 14px 26px -16px rgba(3,105,161,.55); }
+  .bar-track { background: #e0f2fe; border-radius: 9999px; overflow: hidden; height: 14px; }
+  .bar-fill { height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #14b8a6, #0ea5e9); width: 0; transition: width 1.2s cubic-bezier(.2,.8,.2,1); }
+
+  /* ---------- Flow diagram ---------- */
+  .flow-node { transition: transform .25s, box-shadow .25s; }
+  .flow-node:hover { transform: translateY(-4px); box-shadow: 0 16px 28px -16px rgba(3,105,161,.6); }
+  .flow-circle {
+    width: 3.25rem; height: 3.25rem; border-radius: 9999px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+    background: linear-gradient(135deg, #ccfbf1, #bae6fd);
+  }
+  .conn { flex: 0 0 30px; display: flex; align-items: center; justify-content: center; }
+  .conn span {
+    display: block; width: 30px; height: 4px; border-radius: 4px;
+    background: repeating-linear-gradient(90deg, #0ea5e9 0 6px, transparent 6px 12px);
+    background-size: 24px 4px; animation: flowh .8s linear infinite;
+  }
+  @keyframes flowh { from { background-position: 0 0; } to { background-position: 24px 0; } }
+  @keyframes flowv { from { background-position: 0 0; } to { background-position: 0 24px; } }
+  @media (max-width: 767px) {
+    .conn { flex: 0 0 30px; }
+    .conn span { width: 4px; height: 30px; background: repeating-linear-gradient(180deg, #0ea5e9 0 6px, transparent 6px 12px); background-size: 4px 24px; animation: flowv .8s linear infinite; }
+  }
+
+  .print-only { display: none; }
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    .print-only { display: block !important; }
+    #report { display: block !important; }
+    .card, .stat-card { box-shadow: none !important; border: 1px solid #94a3b8 !important; break-inside: avoid; transform: none !important; }
+    .reveal { animation: none !important; opacity: 1 !important; transform: none !important; }
+    .summary { background: #0f766e !important; }
+    .bar-fill { transition: none !important; }
+    .conn span { animation: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drop, .float, .bounce, .wave-wrap svg, .conn span { animation: none !important; }
+  }
+</style>
+</head>
+<body class="text-slate-800">
+
+<header class="hero text-white no-print">
+  <div class="rain" id="rain" aria-hidden="true"></div>
+  <div class="relative max-w-5xl mx-auto px-4 pt-12 pb-24">
+    <div class="flex items-start gap-5">
+      <div class="float text-5xl md:text-6xl select-none" aria-hidden="true">💧</div>
+      <div>
+        <p class="uppercase tracking-[0.25em] text-xs text-teal-200 font-semibold">Eco-Tech · Civil &amp; Environmental Engineering</p>
+        <h1 class="text-3xl md:text-5xl font-extrabold leading-tight mt-1">Smart Rooftop Rainwater<br class="hidden md:block"> Harvesting Advisor</h1>
+        <p class="mt-4 text-teal-50/90 max-w-2xl text-sm md:text-base">
+          Rooftop rainwater harvesting (RWH) collects rain that falls on your roof, channels it through gutters and downpipes,
+          removes the dirty first flush and debris, filters it, and stores it in a tank or recharges it into the ground.
+          Enter your roof details to get an engineering-based harvesting plan.
+        </p>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-8">
+      <div class="hero-chip rounded-2xl p-3 text-center"><div class="text-2xl">🏠</div><p class="text-sm font-semibold mt-1">Collect</p><p class="text-xs text-teal-100/80">Roof &amp; gutters</p></div>
+      <div class="hero-chip rounded-2xl p-3 text-center"><div class="text-2xl">🚰</div><p class="text-sm font-semibold mt-1">Divert</p><p class="text-xs text-teal-100/80">First flush out</p></div>
+      <div class="hero-chip rounded-2xl p-3 text-center"><div class="text-2xl">🧪</div><p class="text-sm font-semibold mt-1">Filter</p><p class="text-xs text-teal-100/80">Sand · gravel · charcoal</p></div>
+      <div class="hero-chip rounded-2xl p-3 text-center"><div class="text-2xl">🛢</div><p class="text-sm font-semibold mt-1">Store / Recharge</p><p class="text-xs text-teal-100/80">Tank or borewell</p></div>
+    </div>
+  </div>
+  <div class="wave-wrap" aria-hidden="true">
+    <svg viewBox="0 0 1440 56" preserveAspectRatio="none">
+      <path fill="#ecfeff" d="M0,28 C120,56 240,0 360,28 C480,56 600,0 720,28 C840,56 960,0 1080,28 C1200,56 1320,0 1440,28 L1440,56 L0,56 Z"/>
+    </svg>
+  </div>
+</header>
+
+<!-- Progress tracker -->
+<div class="sticky top-0 z-30 no-print bg-white/85 backdrop-blur border-b border-slate-200">
+  <div class="max-w-5xl mx-auto px-4 py-2.5">
+    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+      <span id="pg0" class="pg-pill px-3 py-1 rounded-full border border-slate-300 text-slate-500">📷 Photos (optional)</span>
+      <span id="pg1" class="pg-pill px-3 py-1 rounded-full border border-slate-300 text-slate-500">📐 Dimensions</span>
+      <span id="pg2" class="pg-pill px-3 py-1 rounded-full border border-slate-300 text-slate-500">🏗 Material</span>
+      <span id="pg3" class="pg-pill px-3 py-1 rounded-full border border-slate-300 text-slate-500">📊 Plan</span>
+    </div>
+    <div class="mt-2 h-1.5 w-full bg-slate-200 rounded-full overflow-hidden"><div id="pgBar" class="h-full bg-gradient-to-r from-teal-600 to-sky-500 rounded-full" style="width:0%"></div></div>
+  </div>
+</div>
+
+<div class="print-only max-w-5xl mx-auto px-4 pt-6">
+  <h1 class="text-2xl font-bold text-teal-800">Rooftop Rainwater Harvesting Plan</h1>
+  <p class="text-sm text-slate-600" id="printDate"></p>
+</div>
+
+<main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+
+  <!-- STEP 1 -->
+  <section class="card rounded-3xl p-6 md:p-8 no-print">
+    <div class="flex items-center gap-3 mb-1">
+      <span class="step-badge">1</span>
+      <h2 class="text-xl md:text-2xl font-bold text-teal-900">Rooftop Photos <span class="text-sm font-medium text-slate-400">(optional, max 3)</span></h2>
+    </div>
+    <p class="text-sm text-slate-500 mb-5 ml-12">Accepted: .jpg, .png, .webp. Photos are analysed locally in your browser and never uploaded.</p>
+    <div id="dropZone" class="border-2 border-dashed border-sky-300 rounded-2xl p-8 text-center cursor-pointer">
+      <div class="bounce text-4xl" aria-hidden="true">☁️</div>
+      <p class="text-lg font-semibold text-sky-900 mt-2">Drag &amp; drop rooftop photos here</p>
+      <p class="text-sm text-slate-500">or <span class="text-sky-700 font-semibold underline">click to browse</span></p>
+      <input id="fileInput" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple class="hidden">
+    </div>
+    <div id="photoMsg" class="mt-3 text-sm hidden" role="alert"></div>
+    <div id="thumbs" class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4"></div>
+  </section>
+
+  <!-- STEP 2 -->
+  <section class="card rounded-3xl p-6 md:p-8 no-print">
+    <div class="flex items-center gap-3 mb-5">
+      <span class="step-badge">2</span>
+      <h2 class="text-xl md:text-2xl font-bold text-teal-900">Dimensions &amp; Location</h2>
+    </div>
+    <div class="flex items-center gap-3 mb-4">
+      <span class="text-sm font-semibold text-slate-600">Unit:</span>
+      <div class="inline-flex rounded-xl overflow-hidden border-2 border-teal-700">
+        <button type="button" id="unitM" class="px-5 py-1.5 text-sm font-semibold bg-teal-700 text-white transition">Meters</button>
+        <button type="button" id="unitF" class="px-5 py-1.5 text-sm font-semibold bg-white text-teal-700 transition">Feet</button>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div>
+        <label for="length" class="block text-sm font-semibold mb-1 text-slate-700">Roof Length (<span class="unitLabel">m</span>)</label>
+        <input id="length" type="number" step="any" min="0" placeholder="e.g. 12" class="field">
+        <p id="lengthErr" class="text-xs text-red-600 mt-1 hidden"></p>
+      </div>
+      <div>
+        <label for="width" class="block text-sm font-semibold mb-1 text-slate-700">Roof Width (<span class="unitLabel">m</span>)</label>
+        <input id="width" type="number" step="any" min="0" placeholder="e.g. 8" class="field">
+        <p id="widthErr" class="text-xs text-red-600 mt-1 hidden"></p>
+      </div>
+    </div>
+    <div class="mt-5 rounded-2xl p-5 text-white" style="background: linear-gradient(135deg, #0f766e, #0284c7);">
+      <p class="text-xs uppercase tracking-widest text-teal-100">Total Catchment Area</p>
+      <p class="text-2xl md:text-3xl font-extrabold mt-1"><span id="areaM2">0.00</span> m² <span class="opacity-50 font-normal mx-1">|</span> <span id="areaFt2">0.00</span> sq. ft.</p>
+    </div>
+    <div class="grid md:grid-cols-2 gap-4 mt-6">
+      <div>
+        <label for="rainfall" class="block text-sm font-semibold mb-1 text-slate-700">Annual Rainfall (mm)</label>
+        <input id="rainfall" type="number" step="any" min="0" value="1000" class="field">
+        <p id="rainErr" class="text-xs text-red-600 mt-1 hidden"></p>
+      </div>
+      <div>
+        <label for="preset" class="block text-sm font-semibold mb-1 text-slate-700">Regional Preset</label>
+        <select id="preset" class="field">
+          <option value="">Custom</option>
+          <option value="400">Arid: 400 mm</option>
+          <option value="750">Semi-Arid: 750 mm</option>
+          <option value="1100">Moderate / Urban: 1100 mm</option>
+          <option value="2200">Tropical / Monsoon: 2200 mm</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section class="card rounded-3xl p-6 md:p-8 no-print">
+    <div class="flex items-center gap-3 mb-5">
+      <span class="step-badge">3</span>
+      <h2 class="text-xl md:text-2xl font-bold text-teal-900">Rooftop Material</h2>
+    </div>
+    <div id="materials" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <p id="matErr" class="text-xs text-red-600 mt-2 hidden"></p>
+  </section>
+
+  <!-- STEP 4 -->
+  <section class="card rounded-3xl p-6 md:p-8 no-print text-center">
+    <div class="flex items-center justify-center gap-3 mb-4">
+      <span class="step-badge">4</span>
+      <h2 class="text-xl md:text-2xl font-bold text-teal-900">Generate Plan</h2>
+    </div>
+    <button id="generateBtn" type="button" class="btn-primary px-8 py-3.5 rounded-2xl text-lg">💧 Generate Harvesting Plan</button>
+    <p id="formErr" class="text-sm text-red-600 mt-4 hidden" role="alert"></p>
+  </section>
+
+  <!-- REPORT -->
+  <section id="report" class="hidden space-y-6">
+    <div class="flex items-center justify-between no-print">
+      <h2 class="text-2xl md:text-3xl font-extrabold text-teal-900">Your Harvesting Plan</h2>
+      <button id="printBtn" type="button" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-xl text-sm font-semibold shadow transition">🖨 Print / Save as PDF</button>
+    </div>
+    <div id="reportBody" class="space-y-6"></div>
+  </section>
+</main>
+
+<footer class="no-print border-t border-slate-200 bg-white/70">
+  <div class="max-w-5xl mx-auto px-4 py-6 text-center text-xs text-slate-500">
+    <p class="font-semibold text-teal-800 text-sm">💧 Every drop counts.</p>
+    <p class="mt-1">Estimates use standard rational-method yield calculations and are for planning and academic use. Consult a local engineer before construction.</p>
+  </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+
+  var MATERIALS = [
+    { id: 'rcc',   name: 'RCC / Concrete Slab',          c: 0.85, icon: '🏢', ff: 0.6,
+      filter: 'Fine sediment trap + coarse sand and gravel filter. Concrete slabs shed dust and fine silt, so clean the terrace before the first rains.' },
+    { id: 'metal', name: 'Corrugated Metal / GI Sheet',  c: 0.90, icon: '🏭', ff: 0.5,
+      filter: 'Leaf mesh screen + sand and gravel filter. Check for rust; if sheets are painted or corroded, add an activated charcoal layer.' },
+    { id: 'clay',  name: 'Clay / Terracotta Tiles',      c: 0.75, icon: '🏘', ff: 1.0,
+      filter: 'Leaf mesh + multi-layer sand, gravel and charcoal filter. Rough tiles hold moss and dust, so use a larger first flush.' },
+    { id: 'asb',   name: 'Asbestos / Fiber Cement Sheet',c: 0.80, icon: '🏚', ff: 1.0,
+      filter: 'Leaf mesh + sand, gravel and charcoal filter. Use the water for non-potable purposes only (garden, washing, flushing, recharge), as fibre release is a health concern.' },
+    { id: 'paved', name: 'Paved / Stone Terrace',        c: 0.70, icon: '🧱', ff: 1.0,
+      filter: 'Debris screen + fine sediment trap + sand, gravel and charcoal filter. Open terraces collect dust, bird droppings and leaves.' }
+  ];
+
+  var L_PER_GAL = 0.264172, FT2_PER_M2 = 10.7639104;
+  var MAX_PHOTOS = 3, MAX_BYTES = 15 * 1024 * 1024;
+  var ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+  var ALLOWED_EXT = /\.(jpe?g|png|webp)$/i;
+  var HOUSEHOLD_PEOPLE = 4, LITERS_PER_PERSON_DAY = 135;
+
+  var state = { unit: 'm', photos: [], material: null };
+  var $ = function (id) { return document.getElementById(id); };
+
+  function num(v) { var n = parseFloat(v); return isFinite(n) ? n : NaN; }
+  function fmt(n, d) {
+    if (typeof n !== 'number' || !isFinite(n)) return '0';
+    return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+  }
+  function fmtBytes(b) {
+    if (!isFinite(b) || b <= 0) return '0 KB';
+    return b < 1048576 ? (b / 1024).toFixed(0) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+  }
+  function showErr(el, msg) { el.textContent = msg; el.classList.remove('hidden'); }
+  function hideErr(el) { el.textContent = ''; el.classList.add('hidden'); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- Hero rain ---------- */
+  (function makeRain() {
+    var rain = $('rain');
+    if (!rain) return;
+    for (var i = 0; i < 38; i++) {
+      var d = document.createElement('span');
+      d.className = 'drop';
+      d.style.left = (Math.random() * 100) + '%';
+      d.style.height = (10 + Math.random() * 18) + 'px';
+      d.style.animationDuration = (1.4 + Math.random() * 2.2) + 's';
+      d.style.animationDelay = (-Math.random() * 3) + 's';
+      rain.appendChild(d);
+    }
+  })();
+
+  /* ---------- Progress ---------- */
+  function updateProgress() {
+    var l = num($('length').value), w = num($('width').value), r = num($('rainfall').value);
+    var dimsOk = l > 0 && w > 0 && r > 0;
+    var matOk = !!state.material;
+    var done = !$('report').classList.contains('hidden');
+    var photosOk = state.photos.length > 0;
+    function set(id, ok, cls) {
+      var el = $(id);
+      el.classList.remove('done', 'optional-done');
+      if (ok) el.classList.add(cls);
+    }
+    set('pg0', photosOk, 'optional-done');
+    set('pg1', dimsOk, 'done');
+    set('pg2', matOk, 'done');
+    set('pg3', done, 'done');
+    var pct = ((dimsOk ? 1 : 0) + (matOk ? 1 : 0) + (done ? 1 : 0)) / 3 * 100;
+    $('pgBar').style.width = pct + '%';
+  }
+
+  /* ---------- Materials ---------- */
+  var matWrap = $('materials');
+  MATERIALS.forEach(function (m) {
+    var label = document.createElement('label');
+    label.className = 'mat-card cursor-pointer block';
+    label.innerHTML =
+      '<input type="radio" name="material" value="' + m.id + '" class="sr-only">' +
+      '<div class="border-2 border-slate-200 rounded-2xl p-5 h-full">' +
+      '<div class="icon-badge text-2xl" style="width:3rem;height:3rem;">' + m.icon + '</div>' +
+      '<p class="font-bold mt-3 text-slate-800">' + m.name + '</p>' +
+      '<p class="text-sm text-slate-500 mt-1">Runoff coefficient <span class="inline-block ml-1 px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 font-bold text-xs">C = ' + m.c.toFixed(2) + '</span></p></div>';
+    matWrap.appendChild(label);
+  });
+  matWrap.addEventListener('change', function (e) {
+    if (e.target && e.target.name === 'material') {
+      state.material = MATERIALS.filter(function (m) { return m.id === e.target.value; })[0] || null;
+      hideErr($('matErr'));
+      updateProgress();
+    }
+  });
+
+  /* ---------- Units & area ---------- */
+  function setUnit(u) {
+    state.unit = u;
+    $('unitM').className = 'px-5 py-1.5 text-sm font-semibold transition ' + (u === 'm' ? 'bg-teal-700 text-white' : 'bg-white text-teal-700');
+    $('unitF').className = 'px-5 py-1.5 text-sm font-semibold transition ' + (u === 'ft' ? 'bg-teal-700 text-white' : 'bg-white text-teal-700');
+    Array.prototype.forEach.call(document.querySelectorAll('.unitLabel'), function (s) { s.textContent = u === 'm' ? 'm' : 'ft'; });
+    updateArea();
+  }
+  function getAreaM2() {
+    var l = num($('length').value), w = num($('width').value);
+    if (!(l > 0) || !(w > 0)) return 0;
+    var a = l * w;
+    if (state.unit === 'ft') a = a / FT2_PER_M2;
+    return isFinite(a) ? a : 0;
+  }
+  function validateDim(id, errId, name) {
+    var v = $(id).value, err = $(errId);
+    if (v === '') { hideErr(err); return false; }
+    var n = num(v);
+    if (!isFinite(n)) { showErr(err, name + ' must be a valid number.'); return false; }
+    if (n <= 0) { showErr(err, name + ' must be greater than zero (negative or zero values are not allowed).'); return false; }
+    if (n > 1000) { showErr(err, name + ' looks unrealistically large. Please check the value and unit.'); return false; }
+    hideErr(err); return true;
+  }
+  function updateArea() {
+    validateDim('length', 'lengthErr', 'Length');
+    validateDim('width', 'widthErr', 'Width');
+    var a = getAreaM2();
+    $('areaM2').textContent = fmt(a, 2);
+    $('areaFt2').textContent = fmt(a * FT2_PER_M2, 2);
+    updateProgress();
+  }
+  $('unitM').addEventListener('click', function () { setUnit('m'); });
+  $('unitF').addEventListener('click', function () { setUnit('ft'); });
+  $('length').addEventListener('input', updateArea);
+  $('width').addEventListener('input', updateArea);
+
+  /* ---------- Rainfall ---------- */
+  function validateRain() {
+    var v = $('rainfall').value, err = $('rainErr');
+    var n = num(v);
+    if (v === '' || !isFinite(n)) { showErr(err, 'Please enter annual rainfall in millimetres.'); return false; }
+    if (n <= 0) { showErr(err, 'Rainfall must be greater than zero.'); return false; }
+    if (n > 12000) { showErr(err, 'Rainfall above 12,000 mm/year is outside realistic range. Please check the value.'); return false; }
+    hideErr(err); return true;
+  }
+  $('preset').addEventListener('change', function () {
+    if (this.value) { $('rainfall').value = this.value; validateRain(); updateProgress(); }
+  });
+  $('rainfall').addEventListener('input', function () {
+    var opts = $('preset').options, match = '';
+    for (var i = 0; i < opts.length; i++) if (opts[i].value && opts[i].value === $('rainfall').value) match = opts[i].value;
+    $('preset').value = match;
+    validateRain();
+    updateProgress();
+  });
+
+  /* ---------- Photos ---------- */
+  var drop = $('dropZone'), fileInput = $('fileInput');
+  drop.addEventListener('click', function () { fileInput.click(); });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drop-active'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drop-active'); });
+  });
+  drop.addEventListener('drop', function (e) { handleFiles(e.dataTransfer ? e.dataTransfer.files : []); });
+  fileInput.addEventListener('change', function () { handleFiles(fileInput.files); fileInput.value = ''; });
+
+  function photoMsg(msgs, isError) {
+    var el = $('photoMsg');
+    if (!msgs.length) { el.classList.add('hidden'); el.innerHTML = ''; return; }
+    el.className = 'mt-3 text-sm rounded-xl p-3 ' + (isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-800 border border-amber-200');
+    el.innerHTML = msgs.map(function (m) { return '<div>• ' + esc(m) + '</div>'; }).join('');
+  }
+
+  function handleFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    var msgs = [], valid = [];
+    files.forEach(function (f) {
+      var okType = ALLOWED_TYPES.indexOf(f.type) !== -1 || (!f.type && ALLOWED_EXT.test(f.name));
+      if (!okType || !ALLOWED_EXT.test(f.name)) { msgs.push('"' + f.name + '" is not a supported image (use .jpg, .png or .webp).'); return; }
+      if (f.size === 0) { msgs.push('"' + f.name + '" is empty.'); return; }
+      if (f.size > MAX_BYTES) { msgs.push('"' + f.name + '" exceeds the 15 MB limit.'); return; }
+      valid.push(f);
+    });
+    var slots = MAX_PHOTOS - state.photos.length;
+    if (valid.length > slots) {
+      msgs.push('Maximum of ' + MAX_PHOTOS + ' photos allowed. Only the first ' + MAX_PHOTOS + ' were kept; ' + (valid.length - Math.max(slots, 0)) + ' extra file(s) ignored.');
+      valid = valid.slice(0, Math.max(slots, 0));
+    }
+    photoMsg(msgs, false);
+    valid.forEach(function (f) {
+      var url = URL.createObjectURL(f);
+      var img = new Image();
+      var entry = { name: f.name, size: f.size, url: url, w: 0, h: 0, tag: 'Analysing…', tone: 'slate' };
+      state.photos.push(entry);
+      renderThumbs();
+      img.onload = function () {
+        entry.w = img.naturalWidth; entry.h = img.naturalHeight;
+        analyse(img, entry);
+        renderThumbs();
+      };
+      img.onerror = function () {
+        var idx = state.photos.indexOf(entry);
+        if (idx > -1) state.photos.splice(idx, 1);
+        URL.revokeObjectURL(url);
+        msgs.push('"' + f.name + '" could not be read as an image.');
+        photoMsg(msgs, true);
+        renderThumbs();
+      };
+      img.src = url;
+    });
+  }
+
+  // Simulated computer-vision: brightness, aspect ratio and top/bottom gradient on a downscaled canvas
+  function analyse(img, entry) {
+    try {
+      var cw = 64, ch = Math.max(8, Math.round(64 * entry.h / Math.max(entry.w, 1)));
+      ch = Math.min(ch, 128);
+      var cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      var ctx = cv.getContext('2d', { willReadFrequently: true });
+      // White backdrop first, so transparent PNG/WebP areas are not misread as black
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0, cw, ch);
+      var d = ctx.getImageData(0, 0, cw, ch).data;
+      // Some privacy settings/extensions block canvas reads and return all zeros; never treat that as "dark"
+      var blocked = true;
+      for (var k = 3; k < d.length; k += 4) { if (d[k] !== 0) { blocked = false; break; } }
+      var ratio0 = entry.w / Math.max(entry.h, 1);
+      if (blocked) {
+        entry.tag = ratio0 > 1.3 ? 'Wide Roof View Detected' : 'Roof Photo Accepted';
+        entry.tone = 'green';
+        return;
+      }
+      var total = 0, top = 0, bot = 0, nT = 0, nB = 0, sq = 0, n = cw * ch;
+      for (var y = 0; y < ch; y++) for (var x = 0; x < cw; x++) {
+        var i = (y * cw + x) * 4;
+        var lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        total += lum; sq += lum * lum;
+        if (y < ch / 2) { top += lum; nT++; } else { bot += lum; nB++; }
+      }
+      var mean = total / n;
+      var variance = Math.max(0, sq / n - mean * mean), sd = Math.sqrt(variance);
+      var grad = Math.abs((top / Math.max(nT, 1)) - (bot / Math.max(nB, 1)));
+      var ratio = entry.w / Math.max(entry.h, 1);
+      // Normalise contrast for dim photos so shadows or dark roofs are judged fairly
+      var scale = Math.min(2.5, Math.max(0.7, 128 / Math.max(mean, 1)));
+      sd = sd * scale; grad = grad * scale;
+      if (entry.w < 320 || entry.h < 240) { entry.tag = 'Small Image – Larger Photo Preferred'; entry.tone = 'amber'; }
+      else if (mean < 20) { entry.tag = 'Very Low Light – Still Usable'; entry.tone = 'amber'; }
+      else if (mean > 240) { entry.tag = 'Bright Glare – Still Usable'; entry.tone = 'amber'; }
+      else if (sd < 28 && grad < 18) { entry.tag = 'Flat Surface Ready'; entry.tone = 'green'; }
+      else if (grad >= 40) { entry.tag = 'Clear Slope Detected'; entry.tone = 'green'; }
+      else if (ratio > 1.3) { entry.tag = 'Wide Roof View Detected'; entry.tone = 'green'; }
+      else { entry.tag = 'Obstructions Possible – Check Roof Edges'; entry.tone = 'amber'; }
+    } catch (e) {
+      entry.tag = 'Surface Check Skipped'; entry.tone = 'slate';
+    }
+  }
+
+  function renderThumbs() {
+    var wrap = $('thumbs'); wrap.innerHTML = '';
+    state.photos.forEach(function (p, idx) {
+      var tones = { green: 'bg-emerald-100 text-emerald-800', amber: 'bg-amber-100 text-amber-800', red: 'bg-red-100 text-red-700', slate: 'bg-slate-100 text-slate-600' };
+      var dots = { green: '🟢', amber: '🟠', red: '🔴', slate: '⚪' };
+      var div = document.createElement('div');
+      div.className = 'thumb border border-slate-200 rounded-2xl overflow-hidden bg-white';
+      div.innerHTML =
+        '<div class="overflow-hidden"><img src="' + p.url + '" alt="Rooftop photo ' + (idx + 1) + '" class="w-full h-36 object-cover"></div>' +
+        '<div class="p-3 space-y-1">' +
+        '<p class="text-sm font-semibold truncate" title="' + esc(p.name) + '">' + esc(p.name) + '</p>' +
+        '<p class="text-xs text-slate-500">' + fmtBytes(p.size) + (p.w ? ' · ' + p.w + ' × ' + p.h + ' px' : '') + '</p>' +
+        '<span class="inline-block text-xs px-2.5 py-1 rounded-full font-medium ' + tones[p.tone] + '">' + dots[p.tone] + ' ' + esc(p.tag) + '</span>' +
+        '<div><button type="button" data-i="' + idx + '" class="rm text-xs text-red-600 hover:underline mt-1 font-medium">✕ Remove</button></div></div>';
+      wrap.appendChild(div);
+    });
+    updateProgress();
+  }
+  $('thumbs').addEventListener('click', function (e) {
+    if (e.target.classList.contains('rm')) {
+      var i = parseInt(e.target.getAttribute('data-i'), 10);
+      if (isFinite(i) && state.photos[i]) {
+        URL.revokeObjectURL(state.photos[i].url);
+        state.photos.splice(i, 1);
+        photoMsg([], false);
+        renderThumbs();
+      }
+    }
+  });
+
+  /* ---------- Engineering calculation ---------- */
+  function roundTo(n, step) { return Math.max(step, Math.ceil(n / step) * step); }
+
+  function compute(areaM2, rain, mat) {
+    var yieldL = areaM2 * rain * mat.c;
+    var yieldGal = yieldL * L_PER_GAL;
+    var cls, system, systemDesc, pipe, pipeCount;
+    if (areaM2 < 50) {
+      cls = 'Small Roof (< 50 m²)'; system = 'Rain Barrel / Modular Overhead Tank System';
+      systemDesc = 'Gutter feeds a leaf screen and first-flush diverter, then directly into one or more food-grade barrels or a modular overhead tank. Simple, low cost and easy to maintain.';
+      pipe = 75; pipeCount = 1;
+    } else if (areaM2 <= 150) {
+      cls = 'Medium Roof (50–150 m²)'; system = 'Underground Sump + First-Flush Diverter + Sand/Gravel Filter';
+      systemDesc = 'Downpipes pass through a first-flush diverter and a sand and gravel filter into an underground sump, with an overflow to a soak pit. A pump or overhead tank supplies the building.';
+      pipe = 110; pipeCount = Math.max(1, Math.ceil(areaM2 / 100));
+    } else {
+      cls = 'Large Roof (> 150 m²)'; system = 'Dual-Stage Filtration + Storage Cistern + Groundwater Recharge Pit / Borewell Recharge';
+      systemDesc = 'Multiple downpipes drain to a dual-stage filter (coarse screen, then sand, gravel and charcoal). Clean water fills a storage cistern and the overflow goes to a recharge pit or borewell to restore groundwater.';
+      pipe = 160; pipeCount = Math.max(2, Math.ceil(areaM2 / 150));
+    }
+    var ffRate = mat.ff;
+    var ffL = areaM2 * ffRate;
+    var share = rain >= 1800 ? 0.20 : (rain <= 600 ? 0.25 : 0.22);
+    var tankRaw = yieldL * share;
+    var tankL = roundTo(tankRaw, areaM2 < 50 ? 100 : 500);
+    var recharge = areaM2 > 150;
+    var rechargeL = recharge ? Math.max(0, yieldL - tankL) : 0;
+    var avgDailyL = yieldL / 365;
+    var householdDays = yieldL / (HOUSEHOLD_PEOPLE * LITERS_PER_PERSON_DAY);
+    var tankPct = yieldL > 0 ? Math.min(100, (tankL / yieldL) * 100) : 0;
+    return { areaM2: areaM2, rain: rain, mat: mat, yieldL: yieldL, yieldGal: yieldGal, cls: cls, system: system, systemDesc: systemDesc,
+             pipe: pipe, pipeCount: pipeCount, ffRate: ffRate, ffL: ffL, share: share, tankL: tankL, recharge: recharge,
+             rechargeL: rechargeL, avgDailyL: avgDailyL, householdDays: householdDays, tankPct: tankPct };
+  }
+
+  /* ---------- Report ---------- */
+  function stat(icon, label, value, sub, color) {
+    return '<div class="stat-card rounded-2xl border p-4 ' + (color || 'bg-white border-slate-200') + '">' +
+           '<div class="flex items-center gap-2"><span class="icon-badge" style="width:2rem;height:2rem;font-size:1rem;">' + icon + '</span>' +
+           '<p class="text-xs uppercase tracking-wide text-slate-500 font-semibold">' + label + '</p></div>' +
+           '<p class="text-xl md:text-2xl font-extrabold text-teal-900 mt-2">' + value + '</p>' +
+           (sub ? '<p class="text-xs text-slate-500 mt-1">' + sub + '</p>' : '') + '</div>';
+  }
+  function sectionTitle(icon, text) {
+    return '<div class="flex items-center gap-3 mb-4"><span class="icon-badge">' + icon + '</span>' +
+           '<h3 class="text-lg md:text-xl font-bold text-teal-900">' + text + '</h3></div>';
+  }
+
+  function countUp(el, target, duration) {
+    if (!el) return;
+    if (!isFinite(target) || target <= 0 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(target); return; }
+    var start = null;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / duration);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(target * eased);
+      if (p < 1) requestAnimationFrame(step); else el.textContent = fmt(target);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function render(r) {
+    var photoSrc = state.photos.length ? state.photos[0].url : '';
+    var node = function (icon, title, sub, extra) {
+      return '<div class="flow-node flex-1 bg-white border-2 border-sky-200 rounded-2xl p-3 text-center min-w-0">' +
+             (extra || '<div class="flow-circle">' + icon + '</div>') +
+             '<p class="font-bold text-sm text-teal-800 mt-2">' + title + '</p>' +
+             '<p class="text-xs text-slate-500 mt-0.5">' + sub + '</p></div>';
+    };
+    var arrow = '<div class="conn" aria-hidden="true"><span></span></div>';
+    var roofNode = node('🏠', 'Uploaded Rooftop', fmt(r.areaM2, 1) + ' m² · ' + esc(r.mat.name),
+      photoSrc ? '<img src="' + photoSrc + '" alt="Rooftop" class="w-full h-16 object-cover rounded-xl">' : '');
+    var lastNode = r.recharge
+      ? node('🕳', 'Storage Tank + Recharge Pit', fmt(r.tankL) + ' L tank, overflow to recharge')
+      : node('🛢', 'Storage Tank / Sump', fmt(r.tankL) + ' L capacity');
+
+    var delay = 0;
+    function reveal() { delay += 0.08; return 'reveal" style="animation-delay:' + delay.toFixed(2) + 's'; }
+
+    var html = '';
+
+    // Summary banner
+    html += '<div class="summary rounded-3xl p-6 md:p-8 shadow-xl ' + reveal() + '">' +
+      '<p class="text-xs uppercase tracking-[0.25em] text-teal-100 font-semibold">Annual Harvestable Water Yield</p>' +
+      '<div class="flex flex-wrap items-end gap-x-6 gap-y-2 mt-2">' +
+        '<p class="text-4xl md:text-6xl font-extrabold leading-none"><span id="yieldLiters">0</span> <span class="text-xl md:text-2xl font-semibold text-teal-100">litres / year</span></p>' +
+        '<p class="text-lg md:text-xl text-sky-100 font-semibold">≈ <span id="yieldGallons">0</span> US gallons</p>' +
+      '</div>' +
+      '<p class="mt-4 text-sm text-teal-50/90">Yield = Area (' + fmt(r.areaM2, 2) + ' m²) × Rainfall (' + fmt(r.rain) + ' mm) × C (' + r.mat.c.toFixed(2) + ')</p>' +
+      '<div class="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">' +
+        '<div class="rounded-2xl bg-white/15 border border-white/20 p-3"><p class="text-teal-100 text-xs">System type</p><p class="font-bold">' + r.cls + '</p></div>' +
+        '<div class="rounded-2xl bg-white/15 border border-white/20 p-3"><p class="text-teal-100 text-xs">Roof material</p><p class="font-bold">' + esc(r.mat.name) + '</p></div>' +
+        '<div class="rounded-2xl bg-white/15 border border-white/20 p-3"><p class="text-teal-100 text-xs">Runoff coefficient</p><p class="font-bold">C = ' + r.mat.c.toFixed(2) + '</p></div>' +
+      '</div></div>';
+
+    // Yield details
+    html += '<div class="card rounded-3xl p-6 md:p-8 ' + reveal() + '">' +
+      sectionTitle('💧', '1. Yield Details') +
+      '<div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">' +
+      stat('🧴', 'Yield (Liters)', fmt(r.yieldL) + ' L', 'Per year', 'bg-sky-50 border-sky-200') +
+      stat('🪣', 'Yield (Gallons)', fmt(r.yieldGal) + ' gal', 'US gallons per year', 'bg-sky-50 border-sky-200') +
+      stat('📅', 'Average per Day', fmt(r.avgDailyL) + ' L', 'Yield ÷ 365') +
+      stat('📐', 'Catchment Area', fmt(r.areaM2, 2) + ' m²', fmt(r.areaM2 * FT2_PER_M2, 1) + ' sq. ft.') +
+      '</div>' +
+      '<div class="mt-4 rounded-2xl bg-teal-50 border border-teal-200 p-4 flex items-start gap-3">' +
+      '<span class="text-2xl">🏡</span><p class="text-sm text-slate-700">This yield could cover about <b>' + fmt(r.householdDays, 0) + ' days</b> of water for a household of ' + HOUSEHOLD_PEOPLE +
+      ' people at ' + LITERS_PER_PERSON_DAY + ' L per person per day (illustrative assumption).</p></div></div>';
+
+    // Architecture
+    html += '<div class="card rounded-3xl p-6 md:p-8 ' + reveal() + '">' +
+      sectionTitle('🏗', '2. Recommended System Architecture') +
+      '<span class="inline-block text-xs font-bold px-3 py-1 rounded-full bg-sky-100 text-sky-800">' + r.cls + '</span>' +
+      '<p class="text-lg md:text-xl font-extrabold text-teal-900 mt-3">' + r.system + '</p>' +
+      '<p class="text-sm text-slate-600 mt-2">' + r.systemDesc + '</p></div>';
+
+    // Sizing
+    html += '<div class="card rounded-3xl p-6 md:p-8 ' + reveal() + '">' +
+      sectionTitle('🧮', '3. Component Sizing Breakdown') +
+      '<div class="grid sm:grid-cols-2 gap-3">' +
+      stat('🚰', 'First-Flush Diverter Volume', fmt(r.ffL, 0) + ' L', r.ffRate.toFixed(1) + ' L per m² of roof (' + (r.ffRate >= 1 ? 'higher rate for rough or dusty surface' : 'smooth surface') + ')') +
+      stat('🛢', 'Storage Tank / Sump Capacity', fmt(r.tankL) + ' L', 'About ' + Math.round(r.share * 100) + '% of annual yield (' + fmt(r.yieldL * r.share) + ' L), rounded up to a practical size') +
+      stat('🔧', 'Downpipe Diameter', r.pipe + ' mm PVC', r.pipeCount + ' downpipe' + (r.pipeCount > 1 ? 's' : '') + ' recommended for even drainage') +
+      (r.recharge ? stat('🕳', 'Recharge Pit / Borewell Capacity', fmt(r.rechargeL) + ' L/yr', 'Estimated overflow volume available for groundwater recharge') : stat('🌱', 'Overflow', 'Soak pit', 'Direct tank overflow to a soak pit or garden')) +
+      '</div>' +
+      '<div class="mt-5">' +
+        '<div class="flex justify-between text-xs font-semibold text-slate-600 mb-1"><span>Tank capacity vs. annual yield</span><span>' + fmt(r.tankPct, 1) + '%</span></div>' +
+        '<div class="bar-track"><div id="tankBar" class="bar-fill"></div></div>' +
+      '</div>' +
+      '<div class="mt-5 rounded-2xl bg-emerald-50 border border-emerald-200 p-4 flex items-start gap-3"><span class="text-2xl">🧪</span><div>' +
+      '<p class="text-xs uppercase tracking-wide text-emerald-700 font-bold">Filtration Media Recommendation</p>' +
+      '<p class="text-sm text-slate-700 mt-1">' + r.mat.filter + '</p></div></div></div>';
+
+    // Flow diagram
+    html += '<div class="card rounded-3xl p-6 md:p-8 ' + reveal() + '">' +
+      sectionTitle('🔀', '4. System Flow Diagram') +
+      '<div class="flex flex-col md:flex-row gap-1 items-stretch">' +
+      roofNode + arrow +
+      node('🌿', 'Gutter &amp; Leaf Screen', r.pipe + ' mm downpipe') + arrow +
+      node('🚰', 'First-Flush Diverter', fmt(r.ffL) + ' L') + arrow +
+      node('🧪', 'Multi-Layer Filter', 'Sand · Gravel' + (r.mat.id === 'rcc' || r.mat.id === 'metal' ? '' : ' · Charcoal')) + arrow +
+      lastNode +
+      '</div></div>';
+
+    // Photos
+    if (state.photos.length) {
+      html += '<div class="card rounded-3xl p-6 md:p-8 ' + reveal() + '">' + sectionTitle('📷', '5. Site Photos') +
+        '<div class="grid grid-cols-3 gap-3">' +
+        state.photos.map(function (p) {
+          return '<figure><img src="' + p.url + '" alt="Site photo" class="w-full h-32 object-cover rounded-xl"><figcaption class="text-xs text-slate-500 mt-1">' + esc(p.tag) + '</figcaption></figure>';
+        }).join('') + '</div></div>';
+    }
+
+    html += '<p class="text-xs text-slate-500">Assumptions: Runoff coefficient for ' + esc(r.mat.name) + ' is ' + r.mat.c.toFixed(2) + '. Actual yield depends on rainfall distribution, evaporation, and maintenance. This report is an estimate for planning purposes.</p>';
+
+    $('reportBody').innerHTML = html;
+    $('report').classList.remove('hidden');
+    $('printDate').textContent = 'Generated on ' + new Date().toLocaleDateString();
+    $('report').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    countUp($('yieldLiters'), r.yieldL, 1400);
+    countUp($('yieldGallons'), r.yieldGal, 1400);
+    setTimeout(function () {
+      var bar = $('tankBar');
+      if (bar) bar.style.width = Math.max(2, Math.min(100, r.tankPct)) + '%';
+    }, 150);
+    updateProgress();
+  }
+
+  /* ---------- Generate ---------- */
+  $('generateBtn').addEventListener('click', function () {
+    var errs = [];
+    var okL = validateDim('length', 'lengthErr', 'Length');
+    var okW = validateDim('width', 'widthErr', 'Width');
+    if ($('length').value === '' || !okL) errs.push('Enter a valid roof length.');
+    if ($('width').value === '' || !okW) errs.push('Enter a valid roof width.');
+    if (!validateRain()) errs.push('Enter a valid annual rainfall.');
+    if (!state.material) { showErr($('matErr'), 'Please select a rooftop material.'); errs.push('Select a rooftop material.'); }
+    var area = getAreaM2();
+    if (!errs.length && !(area > 0)) errs.push('Catchment area must be greater than zero.');
+    if (!errs.length && area > 100000) errs.push('Catchment area is unrealistically large. Check your unit selection.');
+    var fe = $('formErr');
+    if (errs.length) {
+      showErr(fe, 'Please fix the following: ' + errs.join(' '));
+      return;
+    }
+    hideErr(fe);
+    render(compute(area, num($('rainfall').value), state.material));
+  });
+
+  $('printBtn').addEventListener('click', function () { window.print(); });
+
+  setUnit('m');
+  updateArea();
+});
+</script>
+</body>
+</html>
